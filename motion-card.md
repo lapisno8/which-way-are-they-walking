@@ -55,3 +55,6 @@ speed_note；故意破例写 intentional[{rule, person, reason}]，
 觉得重演就收紧下限，觉得跳就收紧上限。这张卡只保证纸面上
 方向、进出边、动作进度对得上账；成片里走得顺不顺、动作
 接不接得上，留真人看（ERR-005 的账，不重犯）。
+
+
+v2 (Boone msg 4006): absence is not a bridge — each person is compared with their last appearance, however many shots they were absent. Moving people must declare speed; non-string move/speed/side values are bad input (exit 2).

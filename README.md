@@ -36,3 +36,6 @@ regressions, including 12 bad-input constructions.
 The -0.20/+0.30 phase window is a starting hypothesis for human
 calibration, not a textbook figure. Paper consistency is not proof
 the finished cut reads; that stays with a human viewer.
+
+
+v2 (Boone msg 4006): absence is not a bridge — each person is compared with their last appearance, however many shots they were absent. Moving people must declare speed; non-string move/speed/side values are bad input (exit 2).

@@ -37,22 +37,24 @@ def check_person(shot_no, name, p):
     if not isinstance(d, int) or isinstance(d, bool) or d not in (-1, 0, 1):
         raise BadInput(f"{where}: screen_dir must be integer -1/0/1")
     move = p.get("move")
-    if move not in MOVES:
+    if not isinstance(move, str) or move not in MOVES:
         raise BadInput(f"{where}: move must be one of {sorted(MOVES)}")
     for key in ("entry_side", "exit_side"):
-        if p.get(key) is not None and p.get(key) not in SIDES:
+        if p.get(key) is not None and (not isinstance(p.get(key), str) or p.get(key) not in SIDES):
             raise BadInput(f"{where}: {key} must be left/right/null")
     if move == "entering" and p.get("entry_side") is None:
         raise BadInput(f"{where}: entering needs entry_side")
     if move == "exiting" and p.get("exit_side") is None:
         raise BadInput(f"{where}: exiting needs exit_side")
     speed = p.get("speed")
-    if speed is not None and speed not in SPEEDS:
+    if speed is not None and (not isinstance(speed, str) or speed not in SPEEDS):
         raise BadInput(f"{where}: speed must be slow/normal/fast/null")
     if move == "stationary" and (d != 0 or speed is not None):
         raise BadInput(f"{where}: stationary means screen_dir 0 and no speed")
     if move in ("entering", "exiting", "passing") and d == 0:
         raise BadInput(f"{where}: {move} needs a nonzero screen_dir")
+    if move in ("entering", "exiting", "passing", "turning") and speed is None:
+        raise BadInput(f"{where}: moving person needs speed")
     for note in NOTES:
         if note in p and p[note] is not None:
             if not isinstance(p[note], str) or not p[note].strip():
@@ -129,10 +131,14 @@ def collect(data):
                 breaks.append((shot["shot"], "entry_exit", name,
                                f"exits {p['exit_side']} but screen_dir "
                                f"is {p['screen_dir']}"))
-    for prev, cur in zip(shots, shots[1:]):
-        for name in sorted(set(prev["people"]) & set(cur["people"])):
-            a, b = prev["people"][name], cur["people"][name]
-            cut = f"cut {prev['shot']}->{cur['shot']}"
+    last = {}
+    for cur in shots:
+        for name in sorted(cur["people"]):
+            if name not in last:
+                continue
+            prev_shot, a = last[name]
+            b = cur["people"][name]
+            cut = f"cut {prev_shot}->{cur['shot']}"
             if a["screen_dir"] and b["screen_dir"] \
                     and a["screen_dir"] == -b["screen_dir"] \
                     and b["move"] != "turning" and not b.get("turn_note"):
@@ -166,6 +172,8 @@ def collect(data):
                 breaks.append((cur["shot"], "speed", name,
                                f"{cut}: speed {a['speed']} -> {b['speed']} "
                                "with no speed_note"))
+        for name, p in cur["people"].items():
+            last[name] = (cur["shot"], p)
     return breaks
 
 

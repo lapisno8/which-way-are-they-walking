@@ -137,10 +137,25 @@ class MotionCheck(unittest.TestCase):
             lambda d: d["shots"][0]["people"]["a"].update(
                 move="stationary", screen_dir=0),  # speed still set
             lambda d: d["shots"].append(copy.deepcopy(d["shots"][0])),
+            lambda d: d["shots"][0]["people"]["a"].update(move=["passing"]),
+            lambda d: d["shots"][0]["people"]["a"].update(speed=["slow"]),
+            lambda d: d["shots"][0]["people"]["a"].pop("speed"),
         ]
         for i, mutate in enumerate(cases):
             code, out = self.variant(mutate)
             self.assertEqual(code, 2, f"case {i}: {out}")
+
+    def test_absent_shot_is_not_a_bridge(self):
+        def mutate(d):
+            d["shots"].insert(1, {"shot": 15, "people": {"b": {
+                "screen_dir": 0, "move": "stationary"}}})
+            d["shots"][2]["shot"] = 3
+            d["shots"][2]["people"]["a"].update(
+                screen_dir=-1, entry_side="right",
+                action={"id": "reach", "phase_start": 0.0, "phase_end": 0.5})
+        code, out = self.variant(mutate)
+        self.assertEqual(code, 1, out)
+        self.assertIn("cut 1->3", out)
 
 
 if __name__ == "__main__":
