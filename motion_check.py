@@ -3,7 +3,9 @@
 
 Each shot lists people with screen_dir (-1/0/1), move, entry/exit side,
 speed, and optionally an ongoing action with phase_start/phase_end.
-Rules: direction, entry_exit, phase, speed.
+Rules: direction, entry_exit, phase, speed. Each person is
+compared with their last appearance (absence is not a bridge);
+a head-on stationary appearance resets direction/entry/speed.
 Declared breaks: intentional [{rule, person, reason}] bound to one
 person, each excusing at most one break, reported as notes.
 Exit codes: 0 clean, 1 breaks, 2 bad input.
@@ -101,9 +103,12 @@ def load(path):
         if not isinstance(intentional, list):
             raise BadInput(f"shot {no}: intentional must be a list")
         for item in intentional:
-            if not isinstance(item, dict) or item.get("rule") not in RULES:
+            if not isinstance(item, dict) \
+                    or not isinstance(item.get("rule"), str) \
+                    or item["rule"] not in RULES:
                 raise BadInput(f"shot {no}: intentional.rule must be one of {sorted(RULES)}")
-            if item.get("person") not in people:
+            if not isinstance(item.get("person"), str) \
+                    or item["person"] not in people:
                 raise BadInput(f"shot {no}: intentional.person must be in this shot")
             if not isinstance(item.get("reason"), str) or not item["reason"].strip():
                 raise BadInput(f"shot {no}: intentional.reason must be a non-empty string")
@@ -148,7 +153,7 @@ def collect(data):
                                "with no turn shown or noted"))
             if a.get("exit_side") and b.get("entry_side") \
                     and a["exit_side"] == b["entry_side"] \
-                    and not b.get("turn_note"):
+                    and b["move"] != "turning" and not b.get("turn_note"):
                 breaks.append((cur["shot"], "entry_exit", name,
                                f"{cut}: exits {a['exit_side']} and re-enters "
                                f"from the same side; continuing the same "

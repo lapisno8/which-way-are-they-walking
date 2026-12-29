@@ -70,6 +70,12 @@ class MotionCheck(unittest.TestCase):
                 screen_dir=-1, entry_side="right",
                 turn_note="turns back for a forgotten parcel"))
         self.assertEqual(code, 0, out)
+        # A shown turn (move=turning, no note) excuses the same-side
+        # re-entry too, matching the direction rule.
+        code, out = self.variant(
+            lambda d: d["shots"][1]["people"]["a"].update(
+                screen_dir=-1, entry_side="right", move="turning"))
+        self.assertEqual(code, 0, out)
 
     def test_same_side_reentry(self):
         # Direction stays right but entry side contradicts it and repeats
@@ -140,14 +146,21 @@ class MotionCheck(unittest.TestCase):
             lambda d: d["shots"][0]["people"]["a"].update(move=["passing"]),
             lambda d: d["shots"][0]["people"]["a"].update(speed=["slow"]),
             lambda d: d["shots"][0]["people"]["a"].pop("speed"),
+            lambda d: d["shots"][1].update(intentional=[
+                {"rule": ["direction"], "person": "a", "reason": "x"}]),
+            lambda d: d["shots"][1].update(intentional=[
+                {"rule": "direction", "person": ["a"], "reason": "x"}]),
         ]
         for i, mutate in enumerate(cases):
             code, out = self.variant(mutate)
             self.assertEqual(code, 2, f"case {i}: {out}")
 
     def test_absent_shot_is_not_a_bridge(self):
+        # Shot 2 holds only b; a is absent there and returns in shot 3.
+        # (The middle shot must really sort between 1 and 3: numbering
+        # it 15 would sort it last and 1/3 would stay adjacent.)
         def mutate(d):
-            d["shots"].insert(1, {"shot": 15, "people": {"b": {
+            d["shots"].insert(1, {"shot": 2, "people": {"b": {
                 "screen_dir": 0, "move": "stationary"}}})
             d["shots"][2]["shot"] = 3
             d["shots"][2]["people"]["a"].update(
@@ -156,6 +169,9 @@ class MotionCheck(unittest.TestCase):
         code, out = self.variant(mutate)
         self.assertEqual(code, 1, out)
         self.assertIn("cut 1->3", out)
+        # Direction flip, same-side re-entry and phase restart all
+        # compare across the absence, not just adjacent shots.
+        self.assertIn("3 break(s), 0 declared note(s)", out)
 
 
 if __name__ == "__main__":

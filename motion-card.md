@@ -18,23 +18,34 @@ speed_note；故意破例写 intentional[{rule, person, reason}]，
 
 ## 四条规则（motion_check.py）
 
-1. direction：相邻两镜同一人 screen_dir 反号、又没 turning、
-   没 turn_note，就是无故掉头。中间隔一镜正对镜头（0）天然
-   是桥，不算。
+四条都拿**上一次出现的那一镜**比：中间缺席几镜都一样，
+缺席不算桥，报错写 cut 1->3 这种实际跨度。只有一种出现会
+重置：中间有一镜本人正对镜头静止（screen_dir 0、stationary、
+不带 action/speed），等于上一段移动已经停下，之后是新一段
+移动——方向、进出边、速度都从这一镜重新起算，静止前的
+phase/speed 不再比。动作若要跨这镜延续，静止镜也要带
+action（phase 停住或推进），否则视为动作已结束。
+
+1. direction：与上一次出现相比同一人 screen_dir 反号、又没
+   turning、没 turn_note，就是无故掉头。
 2. entry_exit：出画边与进画边要对得上方向（从左进必往右走、
-   从右出必往右走）；上一镜从右边出、下一镜还从右边进，
-   是绕回来了，不是同一趟路。
-3. phase：同一 action 跨镜，下一镜 phase_start 相对上一镜
+   从右出必往右走）；上一次从右边出、这一次还从右边进，
+   是绕回来了，不是同一趟路——除非这一次 move 是 turning
+   或写了 turn_note（与 direction 同一口径：转身 shown 或
+   noted 都算交代）。
+3. phase：同一 action 跨镜，下一镜 phase_start 相对上一次
    phase_end 允许 -0.20（动作匹配切的一点重叠）到 +0.30
    （小省略）；再往回是动作重演，再往前跳没 time_note 是
    偷工。time_note 只放行往前跳，放行不了重演。
-4. speed：相邻镜 slow↔fast 直跳要有 speed_note；慢一档快
-   一档是自然加减速，不拦。
+4. speed：与上一次出现相比 slow↔fast 直跳要有 speed_note；
+   慢一档快一档是自然加减速，不拦。移动中的人必须填 speed。
 
-坏输入（布尔/浮点冒充 screen_dir、move 乱填、note 空字符串或
-非字符串、phase 出 0–1 或起止倒置、intentional 规则名不对/
-绑的人不在本镜/没理由、stationary 还带速度、镜号重复）统一
-退出码 2；有断点 1；全过 0。
+坏输入（布尔/浮点冒充 screen_dir、move/speed/entry_side/
+exit_side 非字符串或乱填、移动中不填 speed、note 空字符串或
+非字符串、phase 出 0–1 或起止倒置、intentional 的 rule/
+person 非字符串、规则名不对、绑的人不在本镜、没理由、
+stationary 还带速度、镜号重复）统一退出码 2；有断点 1；
+全过 0。
 
 ## 实测（真跑过，2026-12-29 晚备好）
 
@@ -45,8 +56,9 @@ speed_note；故意破例写 intentional[{rule, person, reason}]，
   快递员无故掉头、右边出又从右边进、按铃动作 0.6→0.1 重演、
   slow 直跳 fast，店员倒茶 0.2→0.9 跳步没交代；另 1 处故意
   走反写了理由记 NOTE。
-- test_motion_check.py 11 条回归全过，含坏输入 12 种构造、
-  intentional 绑人且只放行一处、time_note 放行跳步不放行重演。
+- test_motion_check.py 12 条回归全过，含坏输入 17 种构造、
+  intentional 绑人且只放行一处、time_note 放行跳步不放行重演、
+  缺席一镜仍按 cut 1->3 比方向/同侧再进/phase 三处。
 
 ## 实话：phase 窗口是假设，不是结论
 
@@ -57,4 +69,8 @@ speed_note；故意破例写 intentional[{rule, person, reason}]，
 接不接得上，留真人看（ERR-005 的账，不重犯）。
 
 
-v2 (Boone msg 4006): absence is not a bridge — each person is compared with their last appearance, however many shots they were absent. Moving people must declare speed; non-string move/speed/side values are bad input (exit 2).
+v3（反重力 msg 4012）：缺席回归测试改真测（中间镜号 2、回来
+镜号 3，断言 3 处断点）；intentional 的 rule/person 非字符串
+统一坏输入退出码 2，不再崩溃；turning 与 turn_note 同等放行
+同侧再进；正文口径与代码同步（12 条回归、17 种坏输入、
+上一次出现比对、静止正对镜头重置）。
